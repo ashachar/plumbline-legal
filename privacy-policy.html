@@ -1,0 +1,198 @@
+<meta charset="utf-8">
+<title>Plumbline — Privacy Policy</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+          --fg: #1b1f23;
+    --muted: #57606a;
+    --border: #d0d7de;
+          --code-bg: #f6f8fa;
+          --link: #0b5fff;
+    --callout-bg: #f6f8fa;
+      }
+  @media (prefers-color-scheme: dark) {
+          :root {
+      --bg: #0d1117;
+      --fg: #e6edf3;
+              --muted: #9198a1;
+      --border: #30363d;
+      --code-bg: #161b22;
+      --link: #6cb6ff;
+      --callout-bg: #161b22;
+}
+}
+  * { box-sizing: border-box; }
+  html, body {
+        margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--fg);
+}
+  body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+    line-height: 1.65;
+    font-size: 17px;
+    padding: 2.5rem 1.25rem 5rem;
+}
+  main {
+        max-width: 720px;
+    margin: 0 auto;
+}
+  h1 {
+        font-size: 1.9rem;
+    line-height: 1.25;
+    margin: 0 0 0.75rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.75rem;
+}
+  h2 {
+        font-size: 1.35rem;
+    margin: 2.25rem 0 0.9rem;
+    padding-top: 0.25rem;
+}
+  p {
+        margin: 0 0 1rem;
+}
+  ul {
+        margin: 0 0 1rem;
+    padding-left: 1.4rem;
+}
+  li {
+        margin-bottom: 0.9rem;
+}
+  li:last-child {
+        margin-bottom: 0;
+}
+  strong {
+        font-weight: 600;
+}
+  code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.88em;
+    background: var(--code-bg);
+    padding: 0.15em 0.4em;
+    border-radius: 4px;
+}
+  a {
+        color: var(--link);
+}
+  .meta {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin: 0 0 0.4rem;
+  }
+  .vendor {
+        margin: 0 0 2rem;
+  }
+  .doc-footer {
+        margin-top: 3rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+</style>
+  <main>
+    <h1>Privacy policy — Plumbline</h1>
+  <p class="meta"><strong>Effective date: 2026-07-27.</strong></p>
+  <p class="vendor">Vendor: Amir Shachar (sole trader). Contact:
+    <a href="mailto:amir.shachar.se@gmail.com">amir.shachar.se@gmail.com</a>.</p>
+    <h2>What Plumbline does</h2>
+  <p>Plumbline reads your Jira issue hierarchy (parent/epic/initiative chains)
+  and writes a small set of read-only custom fields onto each issue
+  summarising its ancestors (e.g. epic key, epic summary, epic status), so
+    those values are visible and searchable via JQL without manual lookup.</p>
+  <h2>Data we access</h2>
+  <ul>
+      <li><strong>Issue fields</strong> needed to resolve the hierarchy: parent
+        link, issue type, status, summary, assignee, due date, security level,
+        project. Read via Atlassian's own Jira REST APIs, from inside the Forge
+        sandbox.</li>
+      <li><strong>No display names or email addresses are ever stored</strong>
+      — only Atlassian account ids (§16.3), only when an ancestor's assignee
+        is shown.</li>
+    </ul>
+    <h2>Where your data lives</h2>
+    <p>All customer hierarchy data is stored exclusively in
+  <strong>Atlassian Forge-native storage</strong> (the Key-Value Store),
+    inside the Forge sandbox for your Jira instance. Plumbline's Forge runtime
+    makes <strong>zero outbound network calls to any non-Atlassian host</strong>
+    — <code>forge-app/manifest.yml</code> declares no
+  <code>permissions.external</code> block, and this is enforced mechanically
+  in our build gate (a single call site for every Jira API call, checked by
+  an automated grep on every build).</p>
+    <h2>Data we hold outside Atlassian</h2>
+  <p>We operate three tables in an adjacent database (Supabase). Today, the
+    only writer to any of them is our own release tooling, run by hand from the
+  developer's machine — <strong>never by the app running inside your Jira
+  instance</strong>, and never yet by any Atlassian Marketplace licensing
+  webhook, since no such webhook receiver has been built:</p>
+    <ul>
+      <li><strong><code>promotion_ledger</code></strong> — our internal
+      deploy/release audit trail (which version was deployed, when,
+      pass/fail). Contains no customer data of any kind. The "by whom" field
+      (<code>actor</code>) is a one-way salted hash of the local operator's
+      OS username (never the raw username, an email, or any other reversible
+      personal identifier) — enough to tell two different release runs apart
+      without persisting a personal identifier in a table with no delete
+            grant, hosted outside Atlassian's data-residency programme
+            (<code>ops/attest.mjs</code>).</li>
+          <li><strong><code>license_mirror</code></strong> — reserved for a future
+      mirror of your installation's licence status (active/expired, tier),
+            keyed only by your Atlassian <strong>cloud id</strong> and
+      <strong>entitlement id</strong> — never an issue, a project name, a
+      user's name, or an email address. <strong>What actually happens
+      today:</strong> this table has no production writer. The only thing
+      that has ever written to it is a manual verification script
+      (<code>ops/verify-supabase-roundtrip.mjs</code>), run by hand from the
+      developer's own machine, and only to write a single hard-coded test
+      probe row — never real licence data. <strong>Plumbline itself never
+      reads or writes this table.</strong> The app determines your
+      installation's licence status directly from <strong>Forge's own
+      runtime context</strong> on every request
+      (<code>src/core/license.ts</code>). This table is not part of the
+      running app at all; it is an empty placeholder for possible future
+      operational tooling.</li>
+    <li><strong><code>telemetry</code></strong> — reserved for future
+      aggregate usage counts (e.g. "N fan-out invocations this hour") to help
+      plan platform capacity, never issue content or a customer identifier
+      beyond the cloud id. <strong>What actually happens today:</strong> this
+      table also has no production writer and no code in Plumbline ever
+      emits usage data to it. The only rows in it, if any, come from the same
+      manual verification script noted above, writing a single hard-coded
+      test probe — never real usage data. Its <code>attrs</code> column is
+      free-form JSON with no fixed field list yet; we are disclosing its
+      existence now, before it has a real writer, rather than waiting until
+      it does.</li>
+  </ul>
+  <p><strong>No customer hierarchy data, issue summary, issue key, or any
+  other Jira content ever leaves Atlassian's infrastructure.</strong> These
+  three tables exist solely so we can operate the business side of the app
+  (billing/licence state, release safety, capacity planning) — never to
+  process or analyse your Jira data.</p>
+  <p>All three tables have Row Level Security enabled and forced, with only
+  our own server-side release tooling (a service-role credential, never
+  exposed to any client or to the Forge app itself) permitted to read or
+  write them, and writes are append-only (no update or delete access exists
+  on any of the three tables).</p>
+  <h2>Uninstalling</h2>
+  <p>Uninstalling Plumbline deletes your installation's Forge-native storage
+  automatically — this is handled by the <strong>Atlassian Forge platform
+  itself</strong>, not by any code Plumbline runs. Per Atlassian's
+  documentation ("Data lifecycle for Forge-hosted storage",
+  <a href="https://developer.atlassian.com/platform/forge/storage-reference/hosted-storage-data-lifecycle/">https://developer.atlassian.com/platform/forge/storage-reference/hosted-storage-data-lifecycle/</a>,
+  retrieved 2026-07-26): on uninstall, your data is first soft-deleted, then
+  permanently removed per Atlassian's standard retention/disposal policy; if
+  you reinstall within 21 days, the new installation can be relinked to your
+  prior data before final deletion. (The adjacent
+  <code>license_mirror</code>/<code>telemetry</code> records described above
+  are not customer hierarchy data and are handled per our own
+  data-retention practice for operational records, not per-installation Jira
+  content, and are unaffected by an app uninstall.)</p>
+  <h2>Contact</h2>
+  <p><a href="mailto:amir.shachar.se@gmail.com">amir.shachar.se@gmail.com</a></p>
+  <p class="doc-footer">Plumbline — Privacy Policy — effective 2026-07-27.</p>
+</main>
